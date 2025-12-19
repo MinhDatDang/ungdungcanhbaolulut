@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>SafeRoute AI – DEM 3D & Flood Timeline</title>
+
+<!-- Three.js cho DEM 3D -->
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<script src="https://unpkg.com/three@0.160.0/examples/js/controls/OrbitControls.js"></script>
+
+<style>
+  :root{
+    --bg:#f4f8ff;
+    --card:#ffffff;
+    --text:#111827;
+    --muted:#6b7280;
+    --border:#d1d5e0;
+    --accent-main:#0078d7;   /* nút chính */
+    --accent-warn:#f97316;   /* cảnh báo trung bình */
+    --accent-danger:#d7263d; /* cảnh báo cao */
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    padding:0;
+    font-family:'Segoe UI',system-ui,-apple-system,BlinkMacSystemFont,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+  }
+  .container{
+    max-width:1200px;
+    margin:0 auto;
+    padding:16px;
+  }
+
+  /* HEADER giống khkt_fixed_ready */
+  .header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    background:rgba(245,248,255,0.9);
+    backdrop-filter:blur(16px);
+    border-bottom:1px solid rgba(0,0,0,0.06);
+    box-shadow:0 2px 12px rgba(0,0,0,0.05);
+    padding:12px 20px;
+    position:sticky;
+    top:0;
+    z-index:50;
+  }
+  .header-title{
+    font-size:20px;
+    font-weight:700;
+    color:#003366;
+  }
+  .header-sub{
+    font-size:12px;
+    color:var(--muted);
+  }
+  .header-actions{
+    display:flex;
+    gap:8px;
+    align-items:center;
+  }
+  .btn-main{
+    border:none;
+    border-radius:8px;
+    padding:8px 14px;
+    font-size:13px;
+    cursor:pointer;
+    background:var(--accent-main);
+    color:#fff;
+    font-weight:600;
+  }
+  .btn-main:hover{
+    background:#005fa3;
+  }
+  .tag{
+    display:inline-block;
+    padding:3px 8px;
+    border-radius:999px;
+    font-size:11px;
+    background:#e0edff;
+    color:#1d4ed8;
+    margin-left:6px;
+  }
+
+  /* Nút quay lại trang chính */
+  .back-btn{
+    position:fixed;
+    top:10px;
+    left:10px;
+    z-index:9999;
+    border:none;
+    background:#0f172a;
+    color:#e5e7eb;
+    border-radius:8px;
+    padding:6px 10px;
+    font-size:12px;
+    cursor:pointer;
+    box-shadow:0 4px 12px rgba(0,0,0,0.35);
+  }
+  .back-btn:hover{
+    background:#020617;
+  }
+
+  /* LAYOUT 2 CỘT */
+  .main-grid{
+    display:grid;
+    grid-template-columns: minmax(0,1.35fr) minmax(0,1fr);
+    gap:16px;
+    margin-top:16px;
+  }
+  @media(max-width:900px){
+    .main-grid{
+      grid-template-columns:1fr;
+    }
+  }
+
+  /* PANELS */
+  .panel{
+    background:var(--card);
+    border-radius:16px;
+    padding:14px 16px 16px;
+    border:1px solid var(--border);
+    box-shadow:0 4px 16px rgba(15,23,42,0.06);
+  }
+  .panel h2{
+    margin:0 0 6px;
+    font-size:16px;
+  }
+  .panel p{
+    margin:0 0 10px;
+    font-size:13px;
+    color:var(--muted);
+  }
+
+  .control-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    align-items:center;
+    background:#f3f6ff;
+    border:1px solid #e2e8ff;
+    border-radius:16px;
+    padding:8px 10px;
+    font-size:13px;
+    margin-bottom:10px;
+  }
+  .control-row span.label{
+    font-weight:600;
+    color:#1f2933;
+  }
+  select,input[type="range"]{
+    font-size:13px;
+    border-radius:999px;
+    border:1px solid #cbd5e1;
+    padding:4px 10px;
+    outline:none;
+    background:#fff;
+    color:var(--text);
+  }
+  input[type="range"]{
+    padding:0;
+  }
+
+  /* DEM 3D */
+  #dem3dContainer{
+    width:100%;
+    height:380px;
+    border-radius:14px;
+    border:1px solid #d1d5e0;
+    background:#0b1120;
+    overflow:hidden;
+  }
+
+  /* FLOOD TIMELINE */
+  #floodCanvas{
+    width:100%;
+    max-width:100%;
+    border-radius:14px;
+    border:1px solid #d1d5e0;
+    background:#020617;
+    display:block;
+  }
+  .timeline-row{
+    margin-top:8px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    align-items:center;
+    font-size:13px;
+  }
+  .badge{
+    display:inline-block;
+    padding:2px 8px;
+    border-radius:999px;
+    font-size:11px;
+    margin-right:4px;
+    color:#fff;
+  }
+  .b-low{background:#22c55e;}
+  .b-med{background:var(--accent-warn);}
+  .b-high{background:var(--accent-danger);}
+
+  #aiSummary{
+    font-size:12px;
+    color:var(--muted);
+    margin-top:8px;
+    line-height:1.4;
+    white-space:pre-line;
+    background:#f9fafb;
+    border-radius:10px;
+    border:1px solid #e5e7eb;
+    padding:8px 10px;
+  }
+
+  footer{
+    text-align:center;
+    font-size:11px;
+    color:var(--muted);
+    margin:16px 0 20px;
+  }
+</style>
+</head>
+<body>
+
+<button class="back-btn" onclick="location.href='index.html'">⬅ Trang chính</button>
+
+<div class="header">
+  <div>
+    <div class="header-title">
+      DEM 3D & Flood Timeline AI
+      <span class="tag">Mô-đun SafeRoute cho Hà Tĩnh</span>
+    </div>
+    <div class="header-sub">
+      Mô phỏng địa hình 3D từ DEM và dòng ngập theo thời gian (dùng hatinh_30m_0p001.json & hatinh_150km_0p003.json).
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="btn-main" onclick="reloadDEM()">🔄 Tải lại DEM</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="main-grid">
+    <!-- CỘT TRÁI: DEM 3D -->
+    <section class="panel">
+      <h2>🗺 Mô hình địa hình 3D (DEM)</h2>
+      <p>
+        Sử dụng dữ liệu DEM thật để dựng địa hình 3D Hà Tĩnh và vùng lân cận. Có thể xoay, phóng to để quan sát vùng thấp – vùng núi.
+      </p>
+
+      <div class="control-row">
+        <span class="label">Bộ DEM:</span>
+        <select id="demDataset">
+          <option value="30m">Chi tiết Hà Tĩnh 30 m (hatinh_30m_0p001.json)</option>
+          <option value="150km">Vùng rộng 150 km (hatinh_150km_0p003.json)</option>
+        </select>
+
+        <span class="label">Phóng đại độ cao:</span>
+        <input type="range" id="heightScale" min="0.5" max="4" step="0.1" value="1.8"/>
+        <span id="heightScaleLabel">x1.8</span>
+      </div>
+
+      <div id="dem3dContainer"></div>
+    </section>
+
+    <!-- CỘT PHẢI: FLOOD TIMELINE -->
+    <section class="panel">
+      <h2>⏱ Flood Timeline AI – Mô phỏng ngập theo thời gian</h2>
+      <p>
+        AI dùng địa hình DEM + cường độ mưa để ước tính vùng ngập theo thời gian.
+        Bản đồ phía dưới hiển thị vùng trũng dễ bị ngập: màu xanh → thấp, cam → trung bình, đỏ → rất sâu / nguy hiểm.
+      </p>
+
+      <canvas id="floodCanvas" width="460" height="320"></canvas>
+
+      <div class="timeline-row">
+        <span class="label">🌧 Mưa (mm/h):</span>
+        <input type="range" id="rainIntensity" min="10" max="150" step="10" value="60"/>
+        <span id="rainLabel">60 mm/h</span>
+
+        <span class="label">⏱ Thời gian (giờ):</span>
+        <input type="range" id="timeSlider" min="0" max="24" step="1" value="6"/>
+        <span id="timeLabel">6 h</span>
+
+        <button class="btn-main" id="playBtn">▶ Phát</button>
+      </div>
+
+      <div class="timeline-row">
+        <span class="badge b-low">🟢 Ngập thấp</span>
+        <span class="badge b-med">🟠 Ngập trung bình</span>
+        <span class="badge b-high">🔴 Ngập sâu / sát sông</span>
+      </div>
+
+      <div id="aiSummary"></div>
+    </section>
+  </div>
+</div>
+
+<footer>
+  © 2025 SafeRoute AI – Mô-đun DEM 3D & Flood Timeline (phiên bản trình diễn KHKT, chạy offline trên GitHub Pages).
+</footer>
+
+<script>
+/* =======================
+   DEM DATA & GLOBAL STATE
+   ======================= */
+let demGrid = null;      // {rows, cols, heights[][], minH, maxH}
+let riverThreshold = 0;  // ngưỡng vùng trũng (cho AI ngập)
+let scene, camera, renderer, controls, demMesh;
+let animId = null;
+
+/* =======================
+   TẢI DEM TỪ JSON
+   ======================= */
+async function loadDEMFromFile(dataset){
+  const file = dataset === "30m" ? "hatinh_30m_0p001.json" : "hatinh_150km_0p003.json";
+  try{
+    const res = await fetch(file);
+    const rawObj = await res.json();
+
+    // Parse dữ liệu DEM: "lat,lon" -> value
+    const latSet = new Set();
+    const lonSet = new Set();
+    const valueMap = new Map(); // key = "lat|lon"
+
+    for(const key in rawObj){
+      const [latStr, lonStr] = key.split(",");
+      const lat = Number(latStr);
+      const lon = Number(lonStr);
+      const h = Number(rawObj[key]) || 0;
+
+      latSet.add(lat);
+      lonSet.add(lon);
+      valueMap.set(lat + "|" + lon, h);
+    }
+
+    const latArr = Array.from(latSet).sort((a,b)=>a-b);
+    const lonArr = Array.from(lonSet).sort((a,b)=>a-b);
+
+    // Downsample để không quá nặng
+    const target = 120;
+    const stepLat = Math.max(1, Math.floor(latArr.length/target));
+    const stepLon = Math.max(1, Math.floor(lonArr.length/target));
+
+    const rows = Math.ceil(latArr.length/stepLat);
+    const cols = Math.ceil(lonArr.length/stepLon);
+
+    const heights = [];
+    let minH = Infinity, maxH=-Infinity;
+
+    for(let i=0;i<rows;i++){
+      const lat = latArr[i*stepLat];
+      const row = [];
+      for(let j=0;j<cols;j++){
+        const lon = lonArr[j*stepLon];
+        const key = lat + "|" + lon;
+        const h = valueMap.get(key) ?? 0;
+        row.push(h);
+        if(h<minH) minH=h;
+        if(h>maxH) maxH=h;
+      }
+      heights.push(row);
+    }
+
+    demGrid = {rows, cols, heights, minH, maxH};
+
+    // Vùng trũng = 20% thấp nhất (bỏ giá trị 0)
+    const allVals = heights.flat().filter(v=>v>0);
+    allVals.sort((a,b)=>a-b);
+    const idx = Math.floor(allVals.length*0.2);
+    riverThreshold = allVals[idx] || minH;
+
+    buildDEM3D();
+    drawFloodMap();
+    updateAISummary();
+  }catch(e){
+    console.error("Không load được DEM:", e);
+    alert("Không load được dữ liệu DEM. Hãy kiểm tra lại vị trí file JSON.");
+  }
+}
+
+/* =======================
+   DEM 3D – THREE.JS
+   ======================= */
+function initThree(){
+  const container = document.getElementById("dem3dContainer");
+  const w = container.clientWidth;
+  const h = container.clientHeight;
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x020617);
+
+  camera = new THREE.PerspectiveCamera(55, w/h, 0.1, 100);
+  camera.position.set(0, 1.4, 1.8);
+
+  renderer = new THREE.WebGLRenderer({antialias:true});
+  renderer.setSize(w,h);
+  container.innerHTML = "";
+  container.appendChild(renderer.domElement);
+
+  const light1 = new THREE.DirectionalLight(0xffffff, 1.1);
+  light1.position.set(1,2,1);
+  scene.add(light1);
+  scene.add(new THREE.AmbientLight(0xffffff,0.35));
+
+  controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.target.set(0,0,0);
+
+  const gridHelper = new THREE.GridHelper(1.6, 16, 0x1f2937, 0x111827);
+  gridHelper.position.y = -0.01;
+  scene.add(gridHelper);
+
+  window.addEventListener("resize", onWindowResize);
+  animate();
+}
+
+function onWindowResize(){
+  const container = document.getElementById("dem3dContainer");
+  if(!container || !renderer || !camera) return;
+  const w = container.clientWidth;
+  const h = container.clientHeight;
+  camera.aspect = w/h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w,h);
+}
+
+function buildDEM3D(){
+  if(!demGrid || !scene) return;
+
+  const {rows, cols, heights, minH, maxH} = demGrid;
+  const scale = parseFloat(document.getElementById("heightScale").value);
+
+  if(demMesh){
+    scene.remove(demMesh);
+    demMesh.geometry.dispose();
+    demMesh.material.dispose();
+    demMesh = null;
+  }
+
+  const geometry = new THREE.PlaneGeometry(1.6, 1.1, cols-1, rows-1);
+  const pos = geometry.attributes.position;
+
+  for(let i=0;i<rows;i++){
+    for(let j=0;j<cols;j++){
+      const idx = i*cols + j;
+      const h = heights[rows-1-i][j]; // đảo hàng cho đúng hướng bắc-nam
+      const norm = (h - minH) / (maxH - minH + 1e-6);
+      const z = (norm - 0.2) * 0.5 * scale;
+      pos.setZ(idx, z);
+    }
+  }
+  pos.needsUpdate = true;
+  geometry.computeVertexNormals();
+
+  const material = new THREE.MeshStandardMaterial({
+    color:0x1d4ed8,
+    roughness:0.85,
+    metalness:0.1,
+    side:THREE.DoubleSide
+  });
+
+  demMesh = new THREE.Mesh(geometry, material);
+  demMesh.rotation.x = -Math.PI/2;
+  scene.add(demMesh);
+}
+
+function animate(){
+  animId = requestAnimationFrame(animate);
+  if(controls) controls.update();
+  if(renderer && scene && camera) renderer.render(scene, camera);
+}
+
+function reloadDEM(){
+  buildDEM3D();
+}
+
+/* =======================
+   FLOOD TIMELINE AI
+   ======================= */
+function computeWaterLevel(timeHours, rainIntensity){
+  // AI mini: nước tăng theo hàm bão hòa theo thời gian & mưa
+  const base = 2; // mực nước cơ bản
+  const k = rainIntensity / 40;  // hệ số theo lượng mưa
+  const t = timeHours;
+  const rise = k * (1 - Math.exp(-t/5));  // m tăng dần theo thời gian
+  return base + rise;
+}
+
+function drawFloodMap(){
+  if(!demGrid) return;
+  const cvs = document.getElementById("floodCanvas");
+  const ctx = cvs.getContext("2d");
+  const {rows, cols, heights, minH, maxH} = demGrid;
+
+  const rain = parseFloat(document.getElementById("rainIntensity").value);
+  const timeH = parseFloat(document.getElementById("timeSlider").value);
+  const water = computeWaterLevel(timeH, rain);
+
+  ctx.clearRect(0,0,cvs.width,cvs.height);
+
+  const cellW = cvs.width / cols;
+  const cellH = cvs.height / rows;
+
+  // Vẽ nền theo độ cao
+  for(let i=0;i<rows;i++){
+    for(let j=0;j<cols;j++){
+      const h = heights[i][j];
+
+      if(h<=0){
+        ctx.fillStyle = "#020617";
+      } else {
+        const rel = (h - minH) / (maxH-minH+1e-6);
+        const g = Math.floor(80 + rel*120);
+        const r = Math.floor(60 + (1-rel)*80);
+        const b = Math.floor(50 + rel*30);
+        ctx.fillStyle = `rgb(${r},${g},${b})`;
+      }
+      ctx.fillRect(j*cellW, i*cellH, cellW+0.5, cellH+0.5);
+    }
+  }
+
+  // Tô vùng ngập
+  for(let i=0;i<rows;i++){
+    for(let j=0;j<cols;j++){
+      const h = heights[i][j];
+      if(h<=0) continue;
+
+      const depth = (riverThreshold + water) - h;
+      if(depth <= 0) continue;
+
+      let alpha, color;
+      if(depth < 2){
+        alpha = 0.45; color="34,197,94";      // ngập thấp – xanh
+      }else if(depth < 6){
+        alpha = 0.55; color="249,115,22";     // trung bình – cam
+      }else{
+        alpha = 0.7;  color="215,38,61";      // rất sâu – đỏ
+      }
+      ctx.fillStyle = `rgba(${color},${alpha})`;
+      ctx.fillRect(j*cellW, i*cellH, cellW+0.5, cellH+0.5);
+    }
+  }
+}
+
+/* =======================
+   AI TÓM TẮT FLOOD TIMELINE
+   ======================= */
+function updateAISummary(){
+  if(!demGrid) return;
+  const {minH, maxH} = demGrid;
+  const rain = parseFloat(document.getElementById("rainIntensity").value);
+  const t = parseFloat(document.getElementById("timeSlider").value);
+  const water = computeWaterLevel(t, rain);
+
+  let risk = "Thấp";
+  let badge = "🟢";
+  if(rain>=80 || water>6){risk="Trung bình"; badge="🟠";}
+  if(rain>=120 || water>10){risk="Cao"; badge="🔴";}
+
+  const text =
+    `• AI ước tính cường độ mưa hiện tại: khoảng ${rain} mm/h.\n`+
+    `• Mực nước tương đối (so với lòng sông): ~${water.toFixed(1)} m.\n`+
+    `• Ngưỡng địa hình vùng trũng (từ DEM): khoảng ${riverThreshold.toFixed(1)} m.\n`+
+    `• Đánh giá tổng quan: ${badge} Nguy cơ ngập ${risk} trong ${t} giờ đầu nếu mưa duy trì.\n\n`+
+    `Gợi ý ứng phó:\n`+
+    `- Vùng có cao độ thấp hơn khoảng ${(riverThreshold+water).toFixed(1)} m rất dễ bị ngập.\n`+
+    `- Cần theo dõi sát các khu dân cư ở vùng trũng, gần lòng sông và ven suối.\n`+
+    `- Đây là mô phỏng dựa trên DEM + mô hình toán, cần so sánh với số liệu quan trắc thực tế.`;
+
+  document.getElementById("aiSummary").textContent = text;
+}
+
+/* =======================
+   PLAY TIMELINE
+   ======================= */
+function initTimelineControls(){
+  const rainSlider = document.getElementById("rainIntensity");
+  const timeSlider = document.getElementById("timeSlider");
+  const rainLabel = document.getElementById("rainLabel");
+  const timeLabel = document.getElementById("timeLabel");
+  const playBtn = document.getElementById("playBtn");
+
+  rainSlider.oninput = ()=>{
+    rainLabel.textContent = rainSlider.value + " mm/h";
+    drawFloodMap();
+    updateAISummary();
+  };
+  timeSlider.oninput = ()=>{
+    timeLabel.textContent = timeSlider.value + " h";
+    drawFloodMap();
+    updateAISummary();
+  };
+
+  let playing = false;
+  let playTimer = null;
+
+  playBtn.onclick = ()=>{
+    playing = !playing;
+    if(playing){
+      playBtn.textContent = "⏸ Dừng";
+      let t = parseInt(timeSlider.value,10);
+      playTimer = setInterval(()=>{
+        t = (t+1) % 25;
+        timeSlider.value = t;
+        timeLabel.textContent = t + " h";
+        drawFloodMap();
+        updateAISummary();
+      }, 700);
+    }else{
+      playBtn.textContent = "▶ Phát";
+      if(playTimer) clearInterval(playTimer);
+    }
+  };
+}
+
+/* =======================
+   KHỞI TẠO
+   ======================= */
+async function mainInit(){
+  initThree();
+  initTimelineControls();
+
+  const datasetSelect = document.getElementById("demDataset");
+  datasetSelect.onchange = ()=>{
+    loadDEMFromFile(datasetSelect.value);
+  };
+
+  document.getElementById("heightScale").oninput = (e)=>{
+    document.getElementById("heightScaleLabel").textContent = "x" + e.target.value;
+    reloadDEM();
+  };
+
+  await loadDEMFromFile(datasetSelect.value);
+}
+
+mainInit();
+</script>
+
+</body>
+</html>

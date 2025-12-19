@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Cảnh báo liên hồ | Hệ thống Dự báo Thiên tai</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root{
+      --bg:#f8fafc;--card:#ffffff;--border:#d0d7df;
+      --accent:#0284c7;--accent-soft:rgba(14,165,233,.15);
+      --danger:#dc2626;--warning:#f59e0b;--success:#16a34a;
+      --text:#1e293b;--muted:#64748b;--radius-lg:16px;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
+    header{position:sticky;top:0;z-index:20;backdrop-filter:blur(10px);background:rgba(255,255,255,.9);border-bottom:1px solid var(--border)}
+    .header-inner{max-width:1120px;margin:0 auto;padding:.75rem 1.25rem;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+    .logo-block{display:flex;align-items:center;gap:.75rem}
+    .logo-icon{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 30% 20%, #38bdf8, #0ea5e9 60%);
+      display:flex;align-items:center;justify-content:center;font-size:.8rem;color:#fff;font-weight:700;box-shadow:0 0 14px rgba(14,165,233,.55)}
+    .logo-text-title{font-weight:600;font-size:.98rem;color:#0f172a}
+    .logo-text-sub{font-size:.78rem;color:var(--muted)}
+    nav{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:flex-end}
+    nav a{text-decoration:none;font-size:.8rem;padding:.38rem .85rem;border-radius:999px;border:1px solid transparent;color:var(--muted);background:transparent;transition:background .15s,color .15s,border-color .15s}
+    nav a:hover{border-color:var(--border);background:#e5f3ff;color:var(--accent)}
+    nav a.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+    main{max-width:1120px;margin:0 auto;padding:1.25rem}
+    h1{font-size:1.4rem;margin:0 0 .25rem;color:#0f172a}
+    .page-subtitle{font-size:.85rem;color:var(--muted);margin-bottom:1rem}
+    .layout-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:1rem}
+    @media(max-width:900px){.layout-grid{grid-template-columns:1fr}.header-inner{flex-direction:column;align-items:flex-start}nav{justify-content:flex-start}}
+    .card{background:var(--card);border-radius:var(--radius-lg);border:1px solid var(--border);padding:1rem 1.1rem;box-shadow:0 10px 24px rgba(15,23,42,.08)}
+    .card-header{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.6rem}
+    .card-title{font-size:.95rem;font-weight:600;color:#0f172a}
+    .badge{display:inline-flex;align-items:center;gap:.35rem;padding:.12rem .55rem;border-radius:999px;font-size:.7rem;border:1px solid rgba(148,163,184,.8);color:var(--muted)}
+    .badge-dot{width:8px;height:8px;border-radius:50%;background:var(--success);box-shadow:0 0 0 4px rgba(22,163,74,.15)}
+    .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem;margin-top:.85rem}
+    label{display:block;font-size:.78rem;font-weight:600;color:#334155;margin-bottom:.3rem}
+    input,select{width:100%;padding:.6rem .75rem;border-radius:12px;border:1px solid var(--border);background:#f8fafc;color:var(--text)}
+    .actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem}
+    button{appearance:none;border:1px solid transparent;border-radius:999px;padding:.55rem .95rem;font-weight:700;font-size:.82rem;cursor:pointer;transition:.15s}
+    .btn-primary{background:var(--accent);color:#fff}
+    .btn-ghost{background:transparent;border-color:var(--border);color:var(--muted)}
+    .btn-primary:hover{filter:brightness(.96)}
+    .btn-ghost:hover{background:#eef6ff;color:var(--accent)}
+    .table{width:100%;border-collapse:separate;border-spacing:0 .55rem}
+    .tr{display:grid;grid-template-columns:1.6fr .6fr .6fr .6fr .6fr;gap:.6rem;align-items:center;background:#f8fafc;border:1px solid var(--border);border-radius:14px;padding:.65rem .75rem}
+    .th{background:#fff;border-color:transparent;box-shadow:none;padding:.2rem .1rem;color:var(--muted);font-weight:700;font-size:.75rem}
+    .pill{display:inline-flex;align-items:center;justify-content:center;padding:.18rem .55rem;border-radius:999px;font-size:.72rem;font-weight:800;border:1px solid rgba(148,163,184,.6)}
+    .pill.ok{color:var(--success);background:rgba(22,163,74,.10);border-color:rgba(22,163,74,.25)}
+    .pill.watch{color:var(--warning);background:rgba(245,158,11,.10);border-color:rgba(245,158,11,.25)}
+    .pill.danger{color:var(--danger);background:rgba(220,38,38,.10);border-color:rgba(220,38,38,.25)}
+    .list{margin:.5rem 0 0;padding-left:1.1rem;color:#334155}
+    .hint{margin-top:.75rem;font-size:.78rem;color:var(--muted)}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace}
+  </style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div class="logo-block">
+      <div class="logo-icon">HỒ</div>
+      <div>
+        <div class="logo-text-title">Hệ thống Dự báo Thiên tai Ứng dụng AI</div>
+        <div class="logo-text-sub">Trang Cảnh báo liên hồ (mô phỏng)</div>
+      </div>
+    </div>
+    <nav>
+      <a href="index.html">Trang chính</a>
+      <a href="ai-waterlevel.html">📈 Dự báo AI nước dâng</a>
+      <a href="inter-reservoir.html" class="active">🌊 Cảnh báo liên hồ</a>
+      <a href="sos-dispatch.html">🆘 Điều phối SOS</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <h1>🌊 Cảnh báo liên hồ</h1>
+  <div class="page-subtitle">
+    Mô phỏng phát hiện rủi ro xả lũ dây chuyền giữa các hồ/đập và cảnh báo hạ du theo thời gian truyền lũ.
+  </div>
+
+  <div class="layout-grid">
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">Trạng thái hồ</div>
+        <div class="badge"><span class="badge-dot" id="dot"></span><span id="last">—</span></div>
+      </div>
+
+      <div class="tr th">
+        <div>Hồ/Đập</div><div>Mực (m)</div><div>Vào</div><div>Ra</div><div>Rủi ro</div>
+      </div>
+      <div id="rows"></div>
+
+      <div class="hint">Gợi ý: Khi có dữ liệu thật, bạn chỉ cần thay mảng <span class="mono">reservoirs</span> bằng dữ liệu API (mực nước, lưu lượng vào/ra).</div>
+    </section>
+
+    <aside class="card">
+      <div class="card-header">
+        <div class="card-title">Thiết lập &amp; Cảnh báo</div>
+        <div class="badge">Demo logic</div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>Ngưỡng WATCH (%)</label>
+          <input id="thWatch" type="number" min="0" max="100" step="1" value="58" />
+        </div>
+        <div>
+          <label>Ngưỡng DANGER (%)</label>
+          <input id="thDanger" type="number" min="0" max="100" step="1" value="78" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn-primary" id="btnUpdate">🔄 Cập nhật giả lập</button>
+        <button class="btn-ghost" id="btnSave">💾 Lưu snapshot</button>
+        <button class="btn-ghost" id="btnClear">🧹 Xóa snapshot</button>
+      </div>
+
+      <div style="margin-top:1rem">
+        <div class="card-title" style="margin-bottom:.35rem">Cảnh báo lan truyền</div>
+        <ul class="list" id="alerts"></ul>
+        <div class="hint">Snapshot lưu trong <span class="mono">localStorage</span> key <span class="mono">inter_reservoir_logs</span>.</div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<script>
+  const LS_KEY = 'inter_reservoir_logs';
+
+  // Dữ liệu demo — bạn thay bằng API thật
+  let reservoirs = [
+    { id:'NT', name:'Hồ Ngàn Trươi', level:44.2, inflow:210, outflow:120 },
+    { id:'VK', name:'Hồ/Đập Vũ Quang', level:27.1, inflow:98,  outflow:70  },
+    { id:'HQ', name:'Hồ Hương Khê', level:32.8, inflow:155, outflow:95  },
+  ];
+
+  // Liên kết lan truyền (upstream -> downstream) + thời gian truyền (giờ)
+  const links = [
+    { from:'NT', to:'VK', hours:2.2 },
+    { from:'VK', to:'HQ', hours:3.0 }
+  ];
+
+  function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
+
+  function computeRisk(r, watchTh=0.58, dangerTh=0.78){
+    const ratio = r.outflow > 0 ? (r.inflow / r.outflow) : 2.5;
+    const ratioScore = clamp(ratio / 2.0, 0, 1);
+    const levelScore = clamp(r.level / 50.0, 0, 1); // giả lập thang mực nước
+    const score = 0.55*ratioScore + 0.45*levelScore; // 0..1
+    if(score >= dangerTh) return {label:'DANGER', cls:'danger', score};
+    if(score >= watchTh)  return {label:'WATCH',  cls:'watch',  score};
+    return {label:'NORMAL', cls:'ok', score};
+  }
+
+  function render(){
+    const watch = clamp((Number(document.getElementById('thWatch').value)||58)/100, 0, 1);
+    const danger = clamp((Number(document.getElementById('thDanger').value)||78)/100, 0, 1);
+
+    const rows = document.getElementById('rows');
+    const alerts = document.getElementById('alerts');
+    rows.innerHTML = '';
+    alerts.innerHTML = '';
+
+    const computed = reservoirs.map(r=>{
+      const risk = computeRisk(r, watch, danger);
+      return {...r, risk};
+    });
+
+    for(const r of computed){
+      const el = document.createElement('div');
+      el.className = 'tr';
+      el.innerHTML = `
+        <div>${r.name}</div>
+        <div>${r.level.toFixed(1)}</div>
+        <div>${r.inflow}</div>
+        <div>${r.outflow}</div>
+        <div><span class="pill ${r.risk.cls}">${r.risk.label}</span> <span style="color:var(--muted);font-size:.75rem">(${Math.round(r.risk.score*100)}%)</span></div>
+      `;
+      rows.appendChild(el);
+    }
+
+    // Cảnh báo lan truyền
+    const msgs = [];
+    for(const l of links){
+      const from = computed.find(x=>x.id===l.from);
+      const to = computed.find(x=>x.id===l.to);
+      if(!from || !to) continue;
+
+      if(from.risk.label === 'DANGER'){
+        msgs.push(`Nguy cơ xả lũ từ <b>${from.name}</b> → ảnh hưởng <b>${to.name}</b> sau khoảng <b>${l.hours} giờ</b>. Khuyến nghị: nâng cảnh báo hạ du, rà soát điểm sơ tán.`);
+      } else if(from.risk.label === 'WATCH'){
+        msgs.push(`Theo dõi: <b>${from.name}</b> đang ở mức <b>WATCH</b>. Nếu tăng xả, <b>${to.name}</b> có thể chịu ảnh hưởng sau <b>${l.hours} giờ</b>.`);
+      }
+    }
+
+    if(msgs.length === 0){
+      alerts.innerHTML = '<li>Hiện chưa phát hiện chuỗi cảnh báo liên hồ (demo).</li>';
+    } else {
+      for(const m of msgs){
+        const li = document.createElement('li');
+        li.innerHTML = m;
+        alerts.appendChild(li);
+      }
+    }
+
+    // cập nhật thời gian
+    const t = new Date();
+    document.getElementById('last').textContent = 'Cập nhật: ' + t.toLocaleString();
+    document.getElementById('dot').style.background = msgs.length ? 'var(--warning)' : 'var(--success)';
+    document.getElementById('dot').style.boxShadow = msgs.length ? '0 0 0 4px rgba(245,158,11,.18)' : '0 0 0 4px rgba(22,163,74,.15)';
+  }
+
+  function randomize(){
+    reservoirs = reservoirs.map(r=>{
+      const jitter = (a,b)=> Math.round(a + Math.random()*(b-a));
+      const level = Math.max(5, r.level + (Math.random()-0.5)*1.4);
+      const inflow = jitter(Math.max(20, r.inflow-40), r.inflow+60);
+      const outflow = jitter(Math.max(10, r.outflow-30), r.outflow+50);
+      return {...r, level:+level.toFixed(1), inflow, outflow};
+    });
+    render();
+  }
+
+  function saveSnapshot(){
+    const logs = JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+    logs.unshift({ ts: Date.now(), reservoirs });
+    localStorage.setItem(LS_KEY, JSON.stringify(logs.slice(0, 50)));
+    alert('Đã lưu snapshot liên hồ!');
+  }
+
+  function clearSnapshot(){
+    localStorage.removeItem(LS_KEY);
+    alert('Đã xóa snapshot.');
+  }
+
+  document.getElementById('btnUpdate').addEventListener('click', randomize);
+  document.getElementById('btnSave').addEventListener('click', saveSnapshot);
+  document.getElementById('btnClear').addEventListener('click', clearSnapshot);
+  document.getElementById('thWatch').addEventListener('input', render);
+  document.getElementById('thDanger').addEventListener('input', render);
+
+  render();
+</script>
+</body>
+</html>

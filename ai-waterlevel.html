@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dự báo AI nước dâng | Hệ thống Dự báo Thiên tai</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --bg-alt: #ffffff;
+      --card: #ffffff;
+      --border: #d0d7df;
+      --accent: #0284c7;
+      --accent-soft: rgba(14, 165, 233, 0.15);
+      --danger: #dc2626;
+      --warning: #f59e0b;
+      --success: #16a34a;
+      --text: #1e293b;
+      --muted: #64748b;
+      --radius-lg: 16px;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(10px);
+      background: rgba(255, 255, 255, 0.9);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0.75rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .logo-block {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .logo-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 20%, #38bdf8, #0ea5e9 60%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      color: #ffffff;
+      font-weight: 700;
+      box-shadow: 0 0 14px rgba(14, 165, 233, 0.55);
+    }
+    .logo-text-title {
+      font-weight: 600;
+      font-size: 0.98rem;
+      color: #0f172a;
+    }
+    .logo-text-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      justify-content: flex-end;
+    }
+    nav a {
+      text-decoration: none;
+      font-size: 0.8rem;
+      padding: 0.38rem 0.85rem;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      color: var(--muted);
+      background: transparent;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    nav a:hover {
+      border-color: var(--border);
+      background: #e5f3ff;
+      color: var(--accent);
+    }
+    nav a.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 1.25rem;
+    }
+    h1 {
+      font-size: 1.4rem;
+      margin: 0 0 0.25rem;
+      color: #0f172a;
+    }
+    .page-subtitle {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 1.25rem;
+    }
+    .layout-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.2fr);
+      gap: 1.25rem;
+    }
+    @media (max-width: 900px) {
+      .layout-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .header-inner {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      nav {
+        justify-content: flex-start;
+      }
+    }
+    .card {
+      background: var(--card);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      padding: 1rem 1.1rem;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #0f172a;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.12rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      border: 1px solid rgba(148, 163, 184, 0.8);
+      color: var(--muted);
+      background: #f9fafb;
+    }
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 6px rgba(37, 99, 235, 0.55);
+    }
+    .badge-live {
+      border-color: rgba(220, 38, 38, 0.75);
+      color: #b91c1c;
+      background: #fef2f2;
+    }
+    .badge-live .badge-dot {
+      background: #dc2626;
+      box-shadow: 0 0 6px rgba(220, 38, 38, 0.6);
+    }
+    label {
+      display: block;
+      font-size: 0.8rem;
+      margin-bottom: 0.25rem;
+      color: var(--muted);
+    }
+    input, select {
+      width: 100%;
+      padding: 0.45rem 0.6rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 0.8rem;
+      outline: none;
+    }
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(14, 165, 233, 0.35);
+    }
+    .row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+    @media (max-width: 600px) {
+      .row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s,
+        transform 0.05s;
+    }
+    .btn:active {
+      transform: scale(0.97);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+      color: #ffffff;
+      font-weight: 600;
+      border-color: transparent;
+      box-shadow: 0 8px 20px rgba(14, 165, 233, 0.35);
+    }
+    .btn-primary:hover {
+      filter: brightness(1.03);
+    }
+    .btn-ghost {
+      border-color: var(--border);
+      background: #ffffff;
+      color: var(--muted);
+    }
+    .btn-ghost:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.65rem;
+      margin-top: 0.75rem;
+    }
+    @media (max-width: 600px) {
+      .metrics-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    .metric {
+      padding: 0.55rem 0.65rem;
+      border-radius: 12px;
+      background: #f9fafb;
+      border: 1px solid #e2e8f0;
+      font-size: 0.8rem;
+    }
+    .metric-label {
+      color: var(--muted);
+      font-size: 0.7rem;
+      margin-bottom: 0.15rem;
+    }
+    .metric-value {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #0f172a;
+    }
+    .metric-tag {
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+    .risk-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 500;
+      margin-top: 0.25rem;
+    }
+    .risk-low {
+      background: rgba(34, 197, 94, 0.14);
+      color: #16a34a;
+      border: 1px solid rgba(34, 197, 94, 0.5);
+    }
+    .risk-med {
+      background: rgba(234, 179, 8, 0.16);
+      color: #b45309;
+      border: 1px solid rgba(234, 179, 8, 0.55);
+    }
+    .risk-high {
+      background: rgba(220, 38, 38, 0.12);
+      color: #b91c1c;
+      border: 1px solid rgba(220, 38, 38, 0.6);
+    }
+    .timeline {
+      margin-top: 0.6rem;
+      border-radius: 12px;
+      border: 1px dashed var(--border);
+      padding: 0.55rem 0.6rem;
+      font-size: 0.78rem;
+      background: #f9fafb;
+    }
+    .timeline-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.25rem 0;
+      border-bottom: 1px dashed rgba(203, 213, 225, 0.9);
+    }
+    .timeline-item:last-child {
+      border-bottom: none;
+    }
+    .timeline-time {
+      color: var(--muted);
+      width: 4.5rem;
+      flex-shrink: 0;
+    }
+    .timeline-main {
+      flex: 1;
+      color: #0f172a;
+    }
+    .timeline-badge {
+      font-size: 0.7rem;
+      padding: 0.1rem 0.45rem;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      color: var(--muted);
+      background: #ffffff;
+      display: inline-block;
+      margin-top: 0.2rem;
+    }
+    .hint {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 0.4rem;
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div class="logo-block">
+      <div class="logo-icon">AI</div>
+      <div>
+        <div class="logo-text-title">Hệ thống Dự báo Thiên tai Ứng dụng AI</div>
+        <div class="logo-text-sub">Trang Dự báo AI nước dâng</div>
+      </div>
+    </div>
+    <nav>
+      <a href="index.html">Trang chính</a>
+      <a href="ai-waterlevel.html" class="active">📈 Dự báo AI nước dâng</a>
+      <a href="inter-reservoir.html">🌊 Cảnh báo liên hồ</a>
+      <a href="sos-dispatch.html">🆘 Điều phối SOS</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <h1>📈 Dự báo AI nước dâng</h1>
+  <div class="page-subtitle">
+    Dự báo xu hướng mực nước theo dữ liệu thời tiết (mô phỏng phục vụ báo cáo).
+  </div>
+
+  <div class="layout-grid">
+    <!-- Cột trái: Phân tích AI thời gian thực -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">AI phân tích thời gian thực</div>
+        <div class="badge badge-live">
+          <span class="badge-dot"></span>
+          Chế độ mô phỏng
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="location-input">Khu vực / Tên hồ / Vị trí</label>
+          <input id="location-input" placeholder="Ví dụ: Hồ X, xã Y, huyện Z" />
+        </div>
+        <div>
+          <label for="radius-input">Bán kính phân tích (km)</label>
+          <input id="radius-input" type="number" min="1" max="500" value="30" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="mode-select">Chế độ AI</label>
+          <select id="mode-select">
+            <option value="real">AI thật (dữ liệu/API khi tích hợp)</option>
+            <option value="sim" selected>AI mô phỏng (dữ liệu giả lập)</option>
+          </select>
+        </div>
+        <div>
+          <label for="horizon-select">Khoảng dự báo</label>
+          <select id="horizon-select">
+            <option value="now">Tức thời (real-time)</option>
+            <option value="1h">Ngắn hạn (1–3 giờ)</option>
+            <option value="3d" selected>Trung hạn (3 ngày)</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:0.6rem; margin-bottom:0.6rem; flex-wrap:wrap;">
+        <button id="btn-run-analysis" class="btn btn-primary">
+          ▶ Chạy phân tích AI
+        </button>
+        <button id="btn-clear-analysis" class="btn btn-ghost">
+          ✖ Xóa kết quả
+        </button>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric">
+          <div class="metric-label">Lượng mưa ước tính</div>
+          <div class="metric-value" id="rainfall-value">-- mm/h</div>
+          <div class="metric-tag" id="rainfall-tag">Chưa có dữ liệu</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Mực nước hồ / sông</div>
+          <div class="metric-value" id="waterlevel-value">-- m</div>
+          <div class="metric-tag" id="waterlevel-tag">Chưa có dữ liệu</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Thông lượng dòng chảy</div>
+          <div class="metric-value" id="flowrate-value">-- m³/s</div>
+          <div class="metric-tag" id="flowrate-tag">Chưa có dữ liệu</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Mức độ nguy cơ</div>
+          <div class="metric-value" id="risk-label">Chưa đánh giá</div>
+          <div id="risk-pill-container"></div>
+        </div>
+      </div>
+
+      <div class="timeline" id="forecast-timeline">
+        <div class="timeline-item">
+          <div class="timeline-time">T+0</div>
+          <div class="timeline-main">
+            Chưa chạy phân tích. Bấm “Chạy phân tích AI” để mô phỏng các kịch bản dự báo ngắn hạn/trung hạn.
+          </div>
+        </div>
+      </div>
+
+      <div class="hint">
+        Ghi chú: Trang này được thiết kế để có thể kết nối trực tiếp với API thời tiết/ thủy văn trong tương lai. Hiện tại dữ liệu đang ở chế độ mô phỏng phục vụ nghiên cứu khoa học.
+      </div>
+    </section>
+
+    <!-- Cột phải: Mô phỏng lũ -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">Mô phỏng lũ lụt theo thời gian</div>
+        <div class="badge">
+          <span class="badge-dot"></span>
+          Flood Timeline nâng cao (mô phỏng)
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="distance-input">Khoảng cách từ thượng nguồn đến hạ du (km)</label>
+          <input id="distance-input" type="number" min="1" max="300" value="25" />
+        </div>
+        <div>
+          <label for="slope-input">Độ dốc tương đối (0–1)</label>
+          <input id="slope-input" type="number" min="0.05" max="1" step="0.05" value="0.35" />
+        </div>
+      </div>
+
+      <div style="display:flex; gap:0.6rem; margin-bottom:0.6rem; flex-wrap:wrap;">
+        <button id="btn-run-flood" class="btn btn-primary">
+          ▶ Mô phỏng dòng lũ
+        </button>
+        <button id="btn-stop-flood" class="btn btn-ghost">
+          ⏹ Dừng mô phỏng
+        </button>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric">
+          <div class="metric-label">Tốc độ lũ ước tính</div>
+          <div class="metric-value" id="flood-speed">-- m/s</div>
+          <div class="metric-tag">Ước tính từ độ dốc &amp; lưu lượng</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Thời gian lũ đến hạ du</div>
+          <div class="metric-value" id="flood-arrival">-- phút</div>
+          <div class="metric-tag">Tính theo khoảng cách &amp; tốc độ</div>
+        </div>
+      </div>
+
+      <div class="timeline" id="flood-timeline">
+        <div class="timeline-item">
+          <div class="timeline-time">T+0</div>
+          <div class="timeline-main">
+            Chưa chạy mô phỏng. Khi chạy, hệ thống sẽ mô phỏng mực nước dâng theo từng mốc thời gian và cảnh báo mức độ nguy hiểm tương ứng.
+          </div>
+        </div>
+      </div>
+
+      <div class="hint">
+        Đây là mô hình minh họa nguyên lý lan truyền lũ, không thay thế mô hình thủy lực chuyên sâu. Có thể mở rộng để tích hợp dữ liệu địa hình (DEM, GIS) trong các nghiên cứu tiếp theo.
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+  // Lưu log phân tích vào localStorage để trang nhật ký/điều phối đọc lại
+  function appendAnalysisLog(entry) {
+    try {
+      const key = "analysis_logs";
+      const raw = localStorage.getItem(key);
+      const arr = raw ? JSON.parse(raw) : [];
+      arr.push(entry);
+      localStorage.setItem(key, JSON.stringify(arr));
+    } catch (e) {
+      console.warn("Không thể lưu log phân tích:", e);
+    }
+  }
+
+  function makeRiskPill(level) {
+    const span = document.createElement("span");
+    span.classList.add("risk-pill");
+    if (level === "Nguy cơ thấp") {
+      span.classList.add("risk-low");
+      span.textContent = "Mức 1 · An toàn tương đối";
+    } else if (level === "Nguy cơ trung bình") {
+      span.classList.add("risk-med");
+      span.textContent = "Mức 2 · Cần theo dõi";
+    } else if (level === "Nguy cơ cao") {
+      span.classList.add("risk-high");
+      span.textContent = "Mức 3 · Nguy hiểm cao";
+    } else {
+      span.textContent = level;
+    }
+    return span;
+  }
+
+  // Giả lập phân tích AI
+  document.getElementById("btn-run-analysis").addEventListener("click", () => {
+    const location = document.getElementById("location-input").value.trim() || "Vị trí mô phỏng";
+    const radius = Number(document.getElementById("radius-input").value || 30);
+    const mode = document.getElementById("mode-select").value;
+    const horizon = document.getElementById("horizon-select").value;
+
+    // Dữ liệu mô phỏng (sau này có thể thay bằng API thật)
+    const baseRain = mode === "real" ? 32 + Math.random() * 8 : 55 + Math.random() * 20;
+    const baseWater = mode === "real" ? 101.2 + Math.random() * 3 : 110 + Math.random() * 15;
+    const baseFlow = mode === "real" ? 80 + Math.random() * 20 : 120 + Math.random() * 40;
+
+    let riskLevel = "Nguy cơ thấp";
+    if (baseRain > 60 || baseWater > 118 || baseFlow > 140) {
+      riskLevel = "Nguy cơ cao";
+    } else if (baseRain > 40 || baseWater > 112 || baseFlow > 110) {
+      riskLevel = "Nguy cơ trung bình";
+    }
+
+    document.getElementById("rainfall-value").textContent = baseRain.toFixed(1) + " mm/h";
+    document.getElementById("waterlevel-value").textContent = baseWater.toFixed(2) + " m";
+    document.getElementById("flowrate-value").textContent = baseFlow.toFixed(1) + " m³/s";
+    document.getElementById("rainfall-tag").textContent = "Tại: " + location;
+    document.getElementById("waterlevel-tag").textContent = "Bán kính phân tích: " + radius + " km";
+    document.getElementById("flowrate-tag").textContent = "Chế độ: " + (mode === "real" ? "AI thật" : "AI mô phỏng");
+    document.getElementById("risk-label").textContent = riskLevel;
+
+    const pillContainer = document.getElementById("risk-pill-container");
+    pillContainer.innerHTML = "";
+    pillContainer.appendChild(makeRiskPill(riskLevel));
+
+    // Timeline dự báo
+    const forecastEl = document.getElementById("forecast-timeline");
+    forecastEl.innerHTML = "";
+    const steps =
+      horizon === "now"
+        ? [0, 30, 60]
+        : horizon === "1h"
+        ? [0, 30, 60, 90, 120, 180]
+        : [0, 6, 12, 18, 24, 48, 72];
+
+    steps.forEach((t, idx) => {
+      const div = document.createElement("div");
+      div.className = "timeline-item";
+      const time = document.createElement("div");
+      time.className = "timeline-time";
+      time.textContent = horizon === "3d" ? "T+" + t + "h" : "T+" + t + "′";
+
+      const main = document.createElement("div");
+      main.className = "timeline-main";
+
+      const badge = document.createElement("span");
+      badge.className = "timeline-badge";
+
+      let desc = "";
+      if (idx === 0) {
+        desc =
+          "Thời điểm hiện tại · mưa ≈ " +
+          baseRain.toFixed(1) +
+          " mm/h · mực nước ≈ " +
+          baseWater.toFixed(2) +
+          " m";
+        badge.textContent = "Hiện tại";
+      } else {
+        const rainChange = baseRain + (Math.random() * 10 - 5);
+        const waterChange = baseWater + (Math.random() * 2 - 0.5);
+        desc =
+          "Dự báo T+" +
+          t +
+          (horizon === "3d" ? " giờ" : " phút") +
+          " · mưa ≈ " +
+          rainChange.toFixed(1) +
+          " mm/h · mực nước ≈ " +
+          waterChange.toFixed(2) +
+          " m";
+        badge.textContent = rainChange > baseRain ? "Xu hướng tăng" : "Xu hướng ổn định";
+      }
+
+      main.textContent = desc + " ";
+      main.appendChild(document.createElement("br"));
+      main.appendChild(badge);
+
+      div.appendChild(time);
+      div.appendChild(main);
+      forecastEl.appendChild(div);
+    });
+
+    // Ghi log
+    appendAnalysisLog({
+      ts: new Date().toISOString(),
+      location,
+      radius,
+      mode,
+      horizon,
+      rainfall: baseRain,
+      waterLevel: baseWater,
+      flowRate: baseFlow,
+      risk: riskLevel,
+    });
+  });
+
+  document.getElementById("btn-clear-analysis").addEventListener("click", () => {
+    document.getElementById("rainfall-value").textContent = "-- mm/h";
+    document.getElementById("waterlevel-value").textContent = "-- m";
+    document.getElementById("flowrate-value").textContent = "-- m³/s";
+    document.getElementById("rainfall-tag").textContent = "Chưa có dữ liệu";
+    document.getElementById("waterlevel-tag").textContent = "Chưa có dữ liệu";
+    document.getElementById("flowrate-tag").textContent = "Chưa có dữ liệu";
+    document.getElementById("risk-label").textContent = "Chưa đánh giá";
+    document.getElementById("risk-pill-container").innerHTML = "";
+    document.getElementById("forecast-timeline").innerHTML =
+      '<div class="timeline-item"><div class="timeline-time">T+0</div><div class="timeline-main">Chưa chạy phân tích. Bấm “Chạy phân tích AI” để mô phỏng các kịch bản dự báo ngắn hạn/trung hạn.</div></div>';
+  });
+
+  // Mô phỏng lũ
+  document.getElementById("btn-run-flood").addEventListener("click", () => {
+    const distance = Number(document.getElementById("distance-input").value || 25);
+    const slope = Number(document.getElementById("slope-input").value || 0.35);
+    const flowBase = 2 + slope * 5 + Math.random() * 0.5; // m/s (giả lập)
+    const seconds = (distance * 1000) / flowBase;
+    const minutes = seconds / 60;
+
+    document.getElementById("flood-speed").textContent = flowBase.toFixed(2) + " m/s";
+    document.getElementById("flood-arrival").textContent = minutes.toFixed(1) + " phút";
+
+    const floodTimeline = document.getElementById("flood-timeline");
+    floodTimeline.innerHTML = "";
+
+    const checkpoints = [0, 0.25, 0.5, 0.75, 1];
+    checkpoints.forEach((ratio) => {
+      const div = document.createElement("div");
+      div.className = "timeline-item";
+      const t = minutes * ratio;
+      const time = document.createElement("div");
+      time.className = "timeline-time";
+      time.textContent = "T+" + t.toFixed(1) + "′";
+
+      const main = document.createElement("div");
+      main.className = "timeline-main";
+
+      const level =
+        ratio < 0.25
+          ? "Nước bắt đầu dâng, dòng chảy tăng nhẹ."
+          : ratio < 0.5
+          ? "Lưu lượng tăng nhanh, cần cảnh báo trung lưu."
+          : ratio < 0.75
+          ? "Đỉnh lũ tiến gần hạ du, nguy cơ tràn bờ cao."
+          : ratio < 1
+          ? "Đỉnh lũ đi qua, vẫn còn nguy cơ ngập cục bộ."
+          : "Mực nước bắt đầu rút, tiếp tục theo dõi các khu vực trũng thấp.";
+
+      main.textContent = level;
+      div.appendChild(time);
+      div.appendChild(main);
+      floodTimeline.appendChild(div);
+    });
+  });
+
+  document.getElementById("btn-stop-flood").addEventListener("click", () => {
+    document.getElementById("flood-timeline").innerHTML =
+      '<div class="timeline-item"><div class="timeline-time">T+0</div><div class="timeline-main">Mô phỏng đã dừng. Thực hiện lại để xem kịch bản lũ khác.</div></div>';
+  });
+</script>
+</body>
+</html>
